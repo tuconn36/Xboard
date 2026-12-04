@@ -378,8 +378,8 @@
           ticketMustWaitReply: { label: 'Giới hạn gửi yêu cầu hỗ trợ liên tiếp', description: 'Khi bật, người dùng không thể gửi liên tiếp trong cùng yêu cầu trước khi quản trị viên trả lời.' },
           tryOut: { label: 'Dùng thử khi đăng ký', placeholder: 'Tắt', description: 'Chọn gói dùng thử; nếu chưa có lựa chọn, hãy thêm gói trong mục quản lý đăng ký.',
             duration: { label: 'Thời gian dùng thử', description: 'Thời gian dùng thử tính bằng giờ.' } },
-          currency: { label: 'Đơn vị tiền tệ', description: 'Chỉ dùng để hiển thị; thay đổi sẽ áp dụng cho đơn vị tiền hiển thị trong toàn hệ thống.' },
-          currencySymbol: { label: 'Ký hiệu tiền tệ', description: 'Chỉ dùng để hiển thị; thay đổi sẽ áp dụng trong toàn hệ thống.' }
+          currency: { label: 'Đơn vị tiền tệ', placeholder: 'VND', description: 'Ví dụ: VND. Thay đổi không quy đổi số tiền; hãy kiểm tra cấu hình cổng thanh toán trước khi đổi.' },
+          currencySymbol: { label: 'Ký hiệu tiền tệ', placeholder: 'đ', description: 'Ví dụ: ₫ hoặc đ. Thay đổi ký hiệu không tự định dạng hoặc quy đổi số tiền.' }
         }
       },
       safe: {
