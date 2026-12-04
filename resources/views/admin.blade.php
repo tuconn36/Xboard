@@ -77,6 +77,8 @@
     <script src="/assets/admin/locales/zh-CN.js"></script>
     <script src="/assets/admin/locales/ko-KR.js"></script>
   @endif
+    {{-- Module scripts run after parsing, so this override is applied first. --}}
+  <script src="/assets/admin-vi.js"></script>
 </head>
 
 <body>
