@@ -1,0 +1,8 @@
+{
+  "name": "Sepay",
+  "code": "sepay",
+  "type": "payment",
+  "version": "1.0.0",
+  "description": "Thanh toán chuyển khoản VietQR qua SePay",
+  "author": "Zentunel"
+}
