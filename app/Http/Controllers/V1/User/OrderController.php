@@ -152,6 +152,7 @@ class OrderController extends Controller
         if (!$order->save())
             return $this->fail([400, __('Request failed, please try again later')]);
         $result = $paymentService->pay([
+            'order_id' => (int) $order->id,
             'trade_no' => $tradeNo,
             'total_amount' => isset($order->handling_amount) ? ($order->total_amount + $order->handling_amount) : $order->total_amount,
             'user_id' => $order->user_id,
