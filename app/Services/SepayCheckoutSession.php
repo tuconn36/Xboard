@@ -11,7 +11,7 @@ class SepayCheckoutSession
 {
     public function create(Order $order, Payment $payment): string
     {
-        (int) $order->created_at + 1800 !== $session['expires_at']
+        (int) $order->created_at + 1800 !== $session['expires_at'] ||
         $details = $this->details($order, $payment);
         if ($order->status !== Order::STATUS_PENDING || $expiresAt <= time() || !$details) {
             throw new ApiException('Sepay: đơn hàng hoặc phiên thanh toán không hợp lệ');
