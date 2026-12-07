@@ -1,4 +1,3 @@
-
 <?php
 
 namespace Plugin\Sepay;
@@ -87,59 +86,6 @@ class Plugin extends AbstractPlugin implements PaymentInterface
                 'trade_no' => $model->trade_no,
                 'session' => $session,
             ]),
-
-    /**
-     * Tạo QR thanh toán.
-     * Mã chuyển khoản = ZEN + ID đơn, tối thiểu 3 chữ số.
-     */
-    public function pay($order): array
-    {
-        $bank = trim((string) $this->getConfig('bank_code'));
-        $account = trim((string) $this->getConfig('account_number'));
-
-        $orderId = (int) ($order['order_id'] ?? 0);
-        $divisor = (float) $this->getConfig('amount_divisor', 100);
-
-        if (
-            $bank === '' ||
-            $account === '' ||
-            $orderId <= 0 ||
-            $divisor <= 0
-        ) {
-            throw new ApiException('Sepay: cấu hình hoặc đơn hàng không hợp lệ');
-        }
-
-        $amount = (int) round(
-            ((int) ($order['total_amount'] ?? 0)) / $divisor
-        );
-
-        if ($amount <= 0) {
-            throw new ApiException('Sepay: số tiền thanh toán không hợp lệ');
-        }
-
-        // 1 -> ZEN001
-        // 999 -> ZEN999
-        // 1000 -> ZEN1000
-        // 10000 -> ZEN10000
-        $paymentCode = 'ZEN' . str_pad(
-            (string) $orderId,
-            3,
-            '0',
-            STR_PAD_LEFT
-        );
-
-        $qrUrl = 'https://qr.sepay.vn/img?' . http_build_query([
-            'acc' => $account,
-            'bank' => $bank,
-            'amount' => $amount,
-            'des' => $paymentCode,
-            'template' => 'compact',
-        ]);
-
-        return [
-            'type' => 0,
-            'data' => $qrUrl,
->>>>>>> origin/main
         ];
     }
 
@@ -246,16 +192,27 @@ class Plugin extends AbstractPlugin implements PaymentInterface
             return false;
         }
 
-        // Chỉ nhận mã dạng ZEN001, ZEN002, ZEN1000...
-        if (!preg_match(
-            '/(?:^|[^A-Z0-9])ZEN([0-9]+)(?:$|[^0-9])/i',
-            $content,
-            $matches
-        )) {
+        // Một giao dịch chỉ được chứa một mã nạp hoặc một mã đơn hàng.
+        preg_match_all('/(?<![A-Z0-9])(NAP[A-F0-9]{16}|ZEN[0-9]+)(?![A-Z0-9])/i', $content, $codes);
+        if (count($codes[1]) !== 1) {
             return false;
         }
+        $code = strtoupper($codes[1][0]);
+        if (str_starts_with($code, 'NAP')) {
+            $rawAmount = $payload['transferAmount'] ?? null;
+            if (filter_var($rawAmount, FILTER_VALIDATE_INT) === false || (int) $rawAmount <= 0) {
+                return false;
+            }
+            $success = app(\App\Services\SepayDepositService::class)->record(
+                $code, (int) $this->getConfig('id', 0), $accountNumber, (int) $rawAmount, $transactionId
+            );
+            return $success ? [
+                'deposit_processed' => true,
+                'custom_result' => response()->json(['success' => true]),
+            ] : false;
+        }
 
-        $orderId = (int) $matches[1];
+        $orderId = (int) substr($code, 3);
 
         if ($orderId <= 0) {
             return false;

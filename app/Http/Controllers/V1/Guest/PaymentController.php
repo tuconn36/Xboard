@@ -23,6 +23,9 @@ class PaymentController extends Controller
                 return $this->fail([422, 'verify error']);
             }
             HookManager::call('payment.notify.verified', $verify);
+            if ($method === 'Sepay' && !empty($verify['deposit_processed'])) {
+                return $verify['custom_result'];
+            }
             if (!$this->handle($verify['trade_no'], $verify['callback_no'])) {
                 return $this->fail([400, 'handle error']);
             }
