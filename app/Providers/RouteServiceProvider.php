@@ -63,14 +63,12 @@ class RouteServiceProvider extends ServiceProvider
      */
     protected function mapApiRoutes()
     {
-<<<<<<< HEAD
+
         Route::middleware(['api', 'throttle:120,1'])->prefix('api/v1/guest/payment/session')->group(function () {
             Route::post('/', [\App\Http\Controllers\SepayCheckoutController::class, 'session']);
             Route::get('/status', [\App\Http\Controllers\SepayCheckoutController::class, 'status']);
         });
 
-=======
->>>>>>> origin/main
         Route::group([
             'prefix' => '/api/v1',
             'middleware' => 'api',

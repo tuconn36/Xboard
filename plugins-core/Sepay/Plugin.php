@@ -1,7 +1,4 @@
-<<<<<<< HEAD
-=======
 
->>>>>>> origin/main
 <?php
 
 namespace Plugin\Sepay;
@@ -71,7 +68,7 @@ class Plugin extends AbstractPlugin implements PaymentInterface
         ];
     }
 
-<<<<<<< HEAD
+
     public function pay($order): array
     {
         $payment = \App\Models\Payment::find((int) $this->getConfig('id', 0));
@@ -90,7 +87,7 @@ class Plugin extends AbstractPlugin implements PaymentInterface
                 'trade_no' => $model->trade_no,
                 'session' => $session,
             ]),
-=======
+
     /**
      * Tạo QR thanh toán.
      * Mã chuyển khoản = ZEN + ID đơn, tối thiểu 3 chữ số.

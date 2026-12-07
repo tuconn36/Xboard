@@ -89,10 +89,9 @@ class PaymentService
         }
 
         return $this->payment->pay([
-<<<<<<< HEAD
+
             'order_id' => $order['order_id'],
-=======
->>>>>>> origin/main
+
             'notify_url' => $notifyUrl,
             'return_url' => source_base_url('/#/order/' . $order['trade_no']),
             'trade_no' => $order['trade_no'],
