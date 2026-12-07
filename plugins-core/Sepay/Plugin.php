@@ -1,3 +1,7 @@
+<<<<<<< HEAD
+=======
+
+>>>>>>> origin/main
 <?php
 
 namespace Plugin\Sepay;
@@ -67,6 +71,7 @@ class Plugin extends AbstractPlugin implements PaymentInterface
         ];
     }
 
+<<<<<<< HEAD
     public function pay($order): array
     {
         $payment = \App\Models\Payment::find((int) $this->getConfig('id', 0));
@@ -85,6 +90,59 @@ class Plugin extends AbstractPlugin implements PaymentInterface
                 'trade_no' => $model->trade_no,
                 'session' => $session,
             ]),
+=======
+    /**
+     * Tạo QR thanh toán.
+     * Mã chuyển khoản = ZEN + ID đơn, tối thiểu 3 chữ số.
+     */
+    public function pay($order): array
+    {
+        $bank = trim((string) $this->getConfig('bank_code'));
+        $account = trim((string) $this->getConfig('account_number'));
+
+        $orderId = (int) ($order['order_id'] ?? 0);
+        $divisor = (float) $this->getConfig('amount_divisor', 100);
+
+        if (
+            $bank === '' ||
+            $account === '' ||
+            $orderId <= 0 ||
+            $divisor <= 0
+        ) {
+            throw new ApiException('Sepay: cấu hình hoặc đơn hàng không hợp lệ');
+        }
+
+        $amount = (int) round(
+            ((int) ($order['total_amount'] ?? 0)) / $divisor
+        );
+
+        if ($amount <= 0) {
+            throw new ApiException('Sepay: số tiền thanh toán không hợp lệ');
+        }
+
+        // 1 -> ZEN001
+        // 999 -> ZEN999
+        // 1000 -> ZEN1000
+        // 10000 -> ZEN10000
+        $paymentCode = 'ZEN' . str_pad(
+            (string) $orderId,
+            3,
+            '0',
+            STR_PAD_LEFT
+        );
+
+        $qrUrl = 'https://qr.sepay.vn/img?' . http_build_query([
+            'acc' => $account,
+            'bank' => $bank,
+            'amount' => $amount,
+            'des' => $paymentCode,
+            'template' => 'compact',
+        ]);
+
+        return [
+            'type' => 0,
+            'data' => $qrUrl,
+>>>>>>> origin/main
         ];
     }
 

@@ -54,12 +54,15 @@ PHP **8.2.35 or later** is required. Use the latest security patch for your PHP 
 - [Deploy with aaPanel](./docs/en/installation/aapanel.md)
 - [Deploy with aaPanel + Docker](./docs/en/installation/aapanel-docker.md) (Recommended)
 
+<<<<<<< HEAD
 ### Sepay checkout session
 
 Sepay redirects to `https://zentunel.id.vn/payment.html` with `trade_no` and a short-lived `session` in the URL fragment. The page must send those values as JSON to `POST /api/v1/guest/payment/session` on the Xboard backend, then send the returned `session_id` as a Bearer token to `GET /api/v1/guest/payment/session/status`. Both responses return the order's actual numeric status; neither endpoint confirms payment. The existing verified Sepay webhook remains responsible for payment processing. The page and its backend URL must be deployed separately.
 
 Sessions expire at the order's `created_at + 7200` seconds and do not cancel the order. Session tokens are stored only as hashes in the default Laravel cache. All application workers and servers must share a persistent cache store (for example, Redis configured through `CACHE_DRIVER`); process-local `array`/Octane caches, or unshared file caches across servers, will not work reliably. Cache eviction invalidates sessions. The checkout routes permit cross-origin access under the existing CORS policy, so clients must protect their bearer token and use HTTPS.
 
+=======
+>>>>>>> origin/main
 ### Migration Guides
 - [Migrate from v2board dev](./docs/en/migration/v2board-dev.md)
 - [Migrate from v2board 1.7.4](./docs/en/migration/v2board-1.7.4.md)
