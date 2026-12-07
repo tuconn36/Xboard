@@ -16,7 +16,7 @@
     "Ticket reply failed": "Trả lời yêu cầu hỗ trợ thất bại",
     "Close failed": "Đóng thất bại",
     "Unsupported withdrawal method": "Phương thức rút tiền không được hỗ trợ",
-    "The current required minimum withdrawal commission is :limit": "Số tiền hoa hồng rút tối thiểu hiện tại là: ¥:limit CNY",
+    "The current required minimum withdrawal commission is :limit": "Số tiền hoa hồng rút tối thiểu hiện tại là: :limit đ",
     "[Commission Withdrawal Request] This ticket is opened by the system": "[Yêu cầu rút hoa hồng] Yêu cầu hỗ trợ này được hệ thống tạo tự động",
     "Withdrawal method": "Phương thức rút tiền",
     "Withdrawal account": "Tài khoản nhận tiền",
