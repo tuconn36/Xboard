@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Services\SepayDepositService;
-use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -59,17 +58,41 @@ class SepayDepositServiceTest extends TestCase
     }
 
     public function test_reused_transaction_rolls_back_the_other_credit(): void
-    {
-        $service = app(SepayDepositService::class);
-        $service->record('NAP0000000000000001', 2, '123', 10000, 'tx1');
-        try {
-            $service->record('NAP0000000000000002', 2, '123', 10000, 'tx1');
-            $this->fail('A transaction must not credit two deposits');
-        } catch (QueryException $e) {
-            $this->assertSame(1000100, (int) DB::table('v2_user')->where('id', 1)->value('balance'));
-            $this->assertSame(0, (int) DB::table('sepay_deposits')->where('id', 2)->value('status'));
-        }
-    }
+{
+    $service = app(SepayDepositService::class);
+
+    $this->assertTrue(
+        $service->record(
+            'NAP0000000000000001',
+            2,
+            '123',
+            10000,
+            'tx1'
+        )
+    );
+
+    $this->assertFalse(
+        $service->record(
+            'NAP0000000000000002',
+            2,
+            '123',
+            10000,
+            'tx1'
+        )
+    );
+
+    // Chỉ giao dịch đầu tiên được cộng tiền.
+    $this->assertSame(
+        1000100,
+        (int) DB::table('v2_user')->where('id', 1)->value('balance')
+    );
+
+    // Đơn thứ hai vẫn đang chờ thanh toán.
+    $this->assertSame(
+        0,
+        (int) DB::table('sepay_deposits')->where('id', 2)->value('status')
+    );
+}
 
     public function test_balance_overflow_is_rejected(): void
     {

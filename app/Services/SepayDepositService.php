@@ -102,7 +102,7 @@ class SepayDepositService
                 }
 
                 // Quy đổi số tiền theo đơn vị số dư XBoard.
-                $credit = $amount * 100;
+                $credit = intdiv($amount, 100);
 
                 if (
                     $credit <= 0 ||
