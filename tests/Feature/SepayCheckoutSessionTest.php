@@ -5,11 +5,15 @@ namespace Tests\Feature;
 use App\Exceptions\ApiException;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\User;
+use App\Services\Plugin\PluginManager;
 use App\Services\SepayCheckoutSession;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Mockery;
+use Plugin\Sepay\Plugin;
 use Tests\TestCase;
 
 class SepayCheckoutSessionTest extends TestCase
@@ -28,6 +32,7 @@ class SepayCheckoutSessionTest extends TestCase
         Schema::create('v2_payment', function (Blueprint $table) {
             $table->increments('id');
             $table->string('payment');
+            $table->string('uuid')->nullable();
             $table->text('config');
             $table->boolean('enable');
             $table->integer('created_at');
@@ -76,12 +81,59 @@ class SepayCheckoutSessionTest extends TestCase
             'plan' => ['name' => 'Plan'], 'bank' => ['bank' => 'VCB', 'account' => '123', 'name' => 'ACCOUNT'],
             'payment_code' => 'ZEN007', 'session_id' => $token,
         ]])->assertJsonMissing(['webhook_secret' => 'secret']);
-        $this->assertSame((int) Order::findOrFail(7)->created_at + 7200, $response->json('data.expires_at'));
+        $this->assertSame((int) Order::findOrFail(7)->created_at + 1800, $response->json('data.expires_at'));
         $this->assertSame('no-store, private', $response->headers->get('Cache-Control'));
         $this->postJson('/api/v1/guest/payment/session', ['trade_no' => 'other', 'session' => $token])->assertStatus(401);
         $this->getJson('/api/v1/guest/payment/session/status')->assertStatus(401);
         DB::table('v2_order')->where('id', 7)->update(['status' => Order::STATUS_COMPLETED]);
         $this->withToken($token)->getJson('/api/v1/guest/payment/session/status')->assertOk()->assertJson(['data' => ['status' => Order::STATUS_COMPLETED]]);
+    }
+
+    public function test_checkout_returns_a_usable_payment_session(): void
+    {
+        if (!class_exists(Plugin::class, false)) {
+            require_once base_path('plugins-core/Sepay/Plugin.php');
+        }
+        $plugin = new Plugin('sepay');
+        $plugin->boot();
+        $manager = Mockery::mock(PluginManager::class);
+        $manager->shouldReceive('getEnabledPaymentPlugins')->once()->andReturn([$plugin]);
+        $this->app->instance(PluginManager::class, $manager);
+        $user = new User();
+        $user->id = 1;
+        $this->actingAs($user);
+
+        $response = $this->postJson('/api/v1/user/order/checkout', ['trade_no' => 'trade', 'method' => 1]);
+        $response->assertOk()->assertJson(['type' => 1]);
+        $url = $response->json('data');
+        $this->assertSame('https://zentunel.id.vn/payment.html', strtok($url, '#'));
+        parse_str(parse_url($url, PHP_URL_FRAGMENT), $parameters);
+        $this->assertSame('trade', $parameters['trade_no']);
+        $this->assertMatchesRegularExpression('/\A[a-f0-9]{64}\z/', $parameters['session']);
+        $this->postJson('/api/v1/guest/payment/session', $parameters)
+            ->assertOk()->assertJson(['data' => ['trade_no' => 'trade', 'total_amount' => 100]]);
+        $this->assertSame(Order::STATUS_PENDING, (int) Order::findOrFail(7)->status);
+    }
+
+    public function test_session_expiry_is_based_on_order_creation_not_checkout_time(): void
+    {
+        $createdAt = time() - 1740;
+        DB::table('v2_order')->where('id', 7)->update(['created_at' => $createdAt]);
+        $token = $this->createSession();
+        $response = $this->postJson('/api/v1/guest/payment/session', ['trade_no' => 'trade', 'session' => $token]);
+        $response->assertOk();
+        $this->assertSame($createdAt + 1800, $response->json('data.expires_at'));
+    }
+
+    public function test_session_with_mismatched_expiry_is_rejected(): void
+    {
+        $token = $this->createSession();
+        $key = 'sepay_checkout:' . hash('sha256', $token);
+        $session = Cache::get($key);
+        $session['expires_at'] = (int) Order::findOrFail(7)->created_at + 7200;
+        Cache::put($key, $session, 60);
+        $this->withToken($token)->getJson('/api/v1/guest/payment/session/status')->assertStatus(401);
+        $this->assertSame(Order::STATUS_PENDING, (int) Order::findOrFail(7)->status);
     }
 
     public function test_changes_to_order_or_payment_invalidate_session(): void
@@ -113,7 +165,7 @@ class SepayCheckoutSessionTest extends TestCase
 
     public function test_expired_order_cannot_create_session_or_cancel_order(): void
     {
-        DB::table('v2_order')->where('id', 7)->update(['created_at' => time() - 7200]);
+        DB::table('v2_order')->where('id', 7)->update(['created_at' => time() - 1800]);
         try {
             $this->createSession();
             $this->fail('Expired order accepted');
