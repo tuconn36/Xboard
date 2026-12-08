@@ -193,11 +193,26 @@ class Plugin extends AbstractPlugin implements PaymentInterface
         }
 
         // Một giao dịch chỉ được chứa một mã nạp hoặc một mã đơn hàng.
-        preg_match_all('/(?<![A-Z0-9])(NAP[A-F0-9]{16}|ZEN[0-9]+)(?![A-Z0-9])/i', $content, $codes);
-        if (count($codes[1]) !== 1) {
+        // Bắt buộc nội dung chuyển khoản bắt đầu bằng SEVQR.
+        if (!preg_match('/\ASEVQR\s+(.+)\z/i', $content, $prefixMatch)) {
             return false;
-        }
+            }
+
+            // Lấy mã đơn hàng hoặc mã nạp tiền phía sau SEVQR.
+            $paymentContent = trim($prefixMatch[1]);
+
+            // Mỗi giao dịch chỉ được chứa một mã thanh toán hợp lệ.
+            preg_match_all(
+            '/(?<![A-Z0-9])(NAP[A-F0-9]{16}|ZEN[0-9]+)(?![A-Z0-9])/i',
+            $paymentContent,
+            $codes
+            );
+
+            if (count($codes[1]) !== 1) {
+                return false;
+            }
         $code = strtoupper($codes[1][0]);
+            
         if (str_starts_with($code, 'NAP')) {
             $rawAmount = $payload['transferAmount'] ?? null;
             if (filter_var($rawAmount, FILTER_VALIDATE_INT) === false || (int) $rawAmount <= 0) {
