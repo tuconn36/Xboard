@@ -194,7 +194,7 @@ class Plugin extends AbstractPlugin implements PaymentInterface
 
         // Một giao dịch chỉ được chứa một mã nạp hoặc một mã đơn hàng.
         // Bắt buộc nội dung chuyển khoản bắt đầu bằng SEVQR.
-        if (!preg_match('/\ASEVQR\s+(.+)\z/i', $content, $prefixMatch)) {
+        if (!preg_match('/SEVQR\s+(.+)\z/i', $content, $prefixMatch)) {
             return false;
             }
 
